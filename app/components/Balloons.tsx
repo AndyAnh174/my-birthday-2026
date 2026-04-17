@@ -54,7 +54,20 @@ export function Balloons({ active, reducedMotion }: BalloonsProps) {
   const stringMeshRef = useRef<THREE.InstancedMesh>(null);
   const dummyRef = useRef<THREE.Object3D | null>(null);
   const balloonsRef = useRef<Balloon[] | null>(null);
+  const colorsAppliedRef = useRef(false);
   if (dummyRef.current === null) dummyRef.current = new THREE.Object3D();
+
+  const applyColors = (balloonMesh: THREE.InstancedMesh) => {
+    const c = new THREE.Color();
+    for (let i = 0; i < COUNT; i++) {
+      c.set(COLORS[i % COLORS.length]);
+      balloonMesh.setColorAt(i, c);
+    }
+    if (balloonMesh.instanceColor) {
+      balloonMesh.instanceColor.needsUpdate = true;
+    }
+    colorsAppliedRef.current = true;
+  };
 
   useEffect(() => {
     const arr: Balloon[] = Array.from({ length: COUNT }, () => ({
@@ -75,15 +88,7 @@ export function Balloons({ active, reducedMotion }: BalloonsProps) {
 
     const balloonMesh = balloonMeshRef.current;
     if (balloonMesh) {
-      const colors = new Float32Array(COUNT * 3);
-      const c = new THREE.Color();
-      for (let i = 0; i < COUNT; i++) {
-        c.set(COLORS[i % COLORS.length]);
-        colors[i * 3] = c.r;
-        colors[i * 3 + 1] = c.g;
-        colors[i * 3 + 2] = c.b;
-      }
-      balloonMesh.instanceColor = new THREE.InstancedBufferAttribute(colors, 3);
+      applyColors(balloonMesh);
     }
   }, []);
 
@@ -98,6 +103,7 @@ export function Balloons({ active, reducedMotion }: BalloonsProps) {
     const balloons = balloonsRef.current;
     const dummy = dummyRef.current;
     if (!balloonMesh || !stringMesh || !balloons || !dummy) return;
+    if (!colorsAppliedRef.current) applyColors(balloonMesh);
     balloonMesh.visible = active;
     stringMesh.visible = active;
     if (!active) return;
@@ -142,12 +148,7 @@ export function Balloons({ active, reducedMotion }: BalloonsProps) {
         visible={false}
       >
         <sphereGeometry args={[1, 20, 20]} />
-        <meshStandardMaterial
-          vertexColors
-          roughness={0.35}
-          metalness={0.05}
-          emissiveIntensity={0.15}
-        />
+        <meshBasicMaterial color="#ff4fd8" toneMapped={false} fog={false} />
       </instancedMesh>
       <instancedMesh
         ref={stringMeshRef}
